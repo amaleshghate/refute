@@ -270,7 +270,10 @@ if (window.claude && window.claude.use) window.claude.use('sample').then((s) => 
 async function ask(input, opts) {
   if (!claudeOn()) throw new Error('off');
   const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), opts.timeout || 90000);
-  try { return await sample(input, Object.assign({ signal: ctl.signal, cache: false }, opts.o || {})); }
+  // A call that offers tools must not pass a cache option.
+  const o = Object.assign({ signal: ctl.signal }, opts.o || {});
+  if (!o.tools) o.cache = false;
+  try { return await sample(input, o); }
   catch (e) { if (e && e.code === 'not_granted') { claudeOff = true; claudeStatus(); } throw e; }
   finally { clearTimeout(to); }
 }
