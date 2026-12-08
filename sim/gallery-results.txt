@@ -1,0 +1,15 @@
+id | quantifier | self-checks | verdict | hits | checked | time | ms/case probe | errors | certificate
+taxicab | exists | pass | witness at (1729) | 10 | 100000/100000 | 0.41 s | 0.0200 | 0 | 1729 = 1³ + 12³ = 9³ + 10³
+euler41 | forall | pass | refuted at (40) | 68016 | 100001/100001 | 1.06 s | 0.0250 | 0 | 40² + 40 + 41 = 1681 = 41^2
+fermat | forall | pass | refuted at (5) | 2 | 7/7 | 0.00 s | 0.0050 | 0 | 2^(2^5) + 1 = 4294967297 = 641 × 6700417
+euclid | forall | pass | refuted at (6) | 8 | 14/14 | 0.00 s | 0.0100 | 0 | product of the first 6 primes + 1 = 30031 = 59 × 509
+goldbach2 | forall | pass | refuted at (5777) | 2 | 199992/199992 (in scope 82016) | 0.03 s | 0.0000 | 0 | 5777 = 53 × 109 is odd and composite, and n − 2k² is never prime for k
+mersenne | forall | pass | refuted at (11) | 66 | 399/399 (in scope 78) | 0.01 s | 0.0300 | 0 | 2^11 − 1 = 2047 = 23 × 89
+threes | forall | pass | refuted at (8) | 31 | 40/40 | 0.00 s | 0.0250 | 0 | 333333331 = 17 × 19607843
+moser | forall | pass | refuted at (6) | 35 | 40/40 | 0.00 s | 0.0000 | 0 | regions = C(6,4) + C(6,2) + 1 = 31, but 2^5 = 32
+coprime17 | forall | pass | holds | 0 | 20000/20000 | 0.14 s | 0.0150 | 0 | 
+goldbach | forall | pass | holds | 0 | 399997/399997 (in scope 199999) | 0.06 s | 0.0050 | 0 | 
+collatz | forall | pass | holds | 0 | 1000000/1000000 | 1.44 s | 0.0000 | 0 | 
+imo88 | forall | pass | holds | 0 | 4000000/4000000 (in scope 35) | 0.15 s | 0.0050 | 0 | 
+abba | forall | pass | refuted at (2, 4) | 1 | 90000/90000 (in scope 44850) | 0.04 s | 0.0000 | 0 | 2^4 = 16 = 4^2
+flt3 | forall | pass | holds | 0 | 2744000/2744000 | 0.18 s | 0.0000 | 0 | 

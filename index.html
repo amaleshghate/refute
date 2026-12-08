@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refute</title>
+<meta name="claude:search" content="Refute hunts for counterexamples. You state a conjecture about whole numbers in plain English; Claude turns it into a formal statement and a small program, checks that program against its own predictions, and the browser searches the range for the smallest counterexample or a witness, showing the exact arithmetic. It looks like a control-room readout with a search map where counterexamples light up red. It includes a gallery of famous false and true conjectures such as Euler's prime polynomial, Fermat numbers and Goldbach.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for curious mathematicians: exact, calm, one alarm colour
+   IDEA a control room readout: the verdict is the dominant dial, the search space is a strip of lamps that turn red
+   PICTURE the search map: the range as a strip (one variable) or grid (two or three), counterexamples lit red, the smallest one pinned
+   COLOUR steel panel, black, white, alarm red for counterexamples; night is the same desk with the lights off
+   TYPE Inter Tight display, Inter text, JetBrains Mono for code and certificates
+   LAYOUT readout at 40% beside long thin strips on a laptop; on a phone: title, ask, readout, map, the rest */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--steel:light-dark(#d5dbe0,#262b31);--steel2:light-dark(#eef1f3,#1e2226);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4f5860,#a4adb5);--line:light-dark(#c2c9cf,#3a4148);--red:#e8251a;--redbg:light-dark(#ffe3e0,#4a1b18);--dim:light-dark(#8a949c,#5f6870)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.mono,code,textarea.code{font-family:"JetBrains Mono",ui-monospace,monospace}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.btn{min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#0d0f11;color:#f4f6f8;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-block:18px}
+.top h1{font-size:34px;font-weight:800}
+.top p{margin:0;flex:1 1 420px;max-width:72ch;opacity:.86;font-size:15px}
+.top a{color:inherit}
+.ask{background:var(--steel);border-bottom:1px solid var(--line)}
+.ask .wrap{padding-block:20px}
+.ask label{display:block;font-weight:600;margin-bottom:8px}
+.askrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.askrow textarea{width:100%;min-height:64px;resize:vertical;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);padding:12px 14px;font-size:17px;line-height:1.4}
+.askbtns{display:flex;flex-direction:column;gap:8px}
+.askbtns .btn{flex:1}
+.status{font-size:14px;color:var(--mute);margin:10px 0 0;min-height:22px}
+.status.warn{color:var(--red)}
+.gal{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scroll-snap-type:x proximity}
+@media(min-width:900px){.gal{flex-wrap:wrap;overflow:visible}}
+.gal button{flex:none;scroll-snap-align:start;min-height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);padding:6px 14px;font-size:14px;font-weight:500;white-space:nowrap}
+.gal button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.gal b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--dim)}
+.gal b.r{background:var(--red)}.gal b.h{background:var(--ink)}
+.gal button[aria-pressed=true] b.h{background:var(--bg)}
+.gal .lab{flex:none;align-self:center;font-size:13px;color:var(--mute);padding-right:4px}
+@media(max-width:640px){.askrow{grid-template-columns:minmax(0,1fr)}.askbtns{flex-direction:row;flex-wrap:wrap}}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Refute</h1>
+  <p>State a conjecture about whole numbers. Claude turns it into code and checks that code against its own predictions, then your browser hunts for the smallest counterexample and shows the exact arithmetic.</p>
+</div></header>
+
+<section class="ask" aria-label="Your conjecture"><div class="wrap">
+  <label for="conj">Your conjecture</label>
+  <div class="askrow">
+    <textarea id="conj" rows="2" placeholder="Every prime greater than 3 is one more or one less than a multiple of 6.">n² + n + 41 is prime for every whole number n.</textarea>
+    <div class="askbtns">
+      <button class="btn" id="huntBtn">Translate and hunt</button>
+      <button class="btn ghost" id="selfBtn">Write the code myself</button>
+    </div>
+  </div>
+  <p class="status" id="status">Pick a famous conjecture below, or write your own.</p>
+  <div class="gal" id="gal" aria-label="Famous conjectures"></div>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:24px;padding-block:24px 36px;align-items:start}
+.readout{background:var(--steel);border-radius:14px;padding:22px;position:sticky;top:16px}
+.tag{display:inline-flex;align-items:center;gap:8px;font:700 14px Inter,sans-serif;padding:6px 12px;border-radius:6px;background:var(--bg);color:var(--ink)}
+.tag i{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+.tag.red{background:var(--red);color:#fff}.tag.red i{background:#fff}
+.tag.ink{background:var(--ink);color:var(--bg)}.tag.ink i{background:var(--bg)}
+.tag.run i{animation:blink .8s steps(2) infinite;background:var(--red)}
+@keyframes blink{50%{opacity:.15}}
+.cap{font-size:14px;color:var(--mute);margin:16px 0 2px}
+.bigv{font:800 clamp(40px,6vw,72px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}
+.cert{margin-top:12px;background:var(--bg);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere;min-height:42px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.stats div{background:var(--steel2);border-radius:8px;padding:8px 10px}
+.stats small{display:block;font-size:13px;color:var(--mute)}
+.stats b{font:700 19px "Inter Tight",sans-serif}
+.meter{height:8px;background:var(--steel2);border-radius:4px;margin-top:14px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ink);transition:width .15s}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.rbtns .btn{flex:1 1 auto;min-height:40px;padding:8px 12px;font-size:15px}
+.warnline{margin:12px 0 0;font-size:14px;color:var(--red);display:none}
+.warnline.on{display:block}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.readout{position:static}}
+</style>
+<main class="wrap grid">
+  <section class="readout" aria-live="polite">
+    <span class="tag" id="tag"><i></i><span id="tagT">Ready</span></span>
+    <p class="cap" id="bigCap">Smallest counterexample</p>
+    <div class="bigv num" id="bigV">–</div>
+    <div class="cert mono" id="cert">Run a search to see the exact arithmetic here.</div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <div class="stats">
+      <div><small>Cases checked</small><b class="num" id="sChecked">0</b></div>
+      <div><small id="sHitsL">Counterexamples</small><b class="num" id="sHits">0</b></div>
+      <div><small>Time</small><b class="num" id="sTime">0.00 s</b></div>
+      <div><small id="sRateL">Speed</small><b class="num" id="sRate">–</b></div>
+    </div>
+    <p class="warnline" id="warn"></p>
+    <div class="rbtns">
+      <button class="btn ghost" id="stopBtn" disabled>Stop</button>
+      <button class="btn ghost" id="againBtn" disabled>Search again</button>
+      <button class="btn ghost" id="widerBtn" disabled>Search 10× further</button>
+    </div>
+  </section>
+
+<style>
+.strips{display:grid;gap:14px}
+.strip{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg)}
+.strip h2{font-size:19px;font-weight:700;margin-bottom:8px}
+.strip .sub{font-size:14px;color:var(--mute);margin:-2px 0 10px}
+.mapbox{position:relative;height:190px}
+.mapbox.g2{height:min(420px,70vw)}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.formal{font-size:18px;font-weight:500;margin:0 0 12px}
+.qchip{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--steel);margin-right:6px;vertical-align:2px}
+.vars{display:flex;flex-wrap:wrap;gap:10px}
+.var{display:flex;align-items:center;gap:6px;background:var(--steel2);border-radius:8px;padding:6px 10px;font-size:15px}
+.var input{width:7.5em;min-height:40px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:4px 8px;font-size:16px;font-variant-numeric:tabular-nums}
+.var b{font-family:"JetBrains Mono",monospace}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:14px;align-items:start}
+.checks li i{font-style:normal;font-weight:700;text-align:center;border-radius:4px;line-height:20px}
+.checks li.ok i{background:var(--ink);color:var(--bg)}
+.checks li.bad i{background:var(--red);color:#fff}
+.checks .why{color:var(--mute)}
+.agent{font-size:14px;color:var(--mute);margin:10px 0 0}
+.hits{display:flex;flex-wrap:wrap;gap:6px}
+.hits button{min-height:36px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);padding:4px 10px;font:500 14px "JetBrains Mono",monospace}
+.hits button[aria-pressed=true]{border-color:var(--red);background:var(--redbg)}
+.note p{margin:0 0 8px;max-width:70ch}
+.note .who{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.variant{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;background:var(--steel2);border-radius:8px}
+.variant span{flex:1 1 260px;font-size:15px}
+details.code summary{cursor:pointer;font-weight:700;font-family:"Inter Tight",sans-serif;font-size:19px;min-height:32px}
+textarea.code{width:100%;min-height:120px;border:1.5px solid var(--line);border-radius:8px;background:var(--steel2);padding:10px 12px;font-size:14px;line-height:1.5;resize:vertical;tab-size:2}
+.code label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.code .help{font-size:13px;color:var(--mute);margin:6px 0 0;overflow-wrap:anywhere}
+</style>
+  <section class="strips">
+    <div class="strip">
+      <h2 id="mapH">Where the counterexamples are</h2>
+      <p class="sub" id="mapSub">Each column is a slice of the range; its red height is the share of cases there that fail.</p>
+      <div class="mapbox" id="mapBox"><canvas id="map" role="img" aria-label="Search map"></canvas></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="strip">
+      <h2>The statement being tested</h2>
+      <p class="formal" id="formal">–</p>
+      <div class="vars" id="vars"></div>
+      <p class="sub" style="margin:10px 0 0" id="order">Search order: smallest values first.</p>
+    </div>
+
+    <div class="strip">
+      <h2>Self-checks</h2>
+      <p class="sub" id="checksSub">Cases whose answer is known in advance. The code must agree with every one before its search can be trusted.</p>
+      <ul class="checks" id="checks"></ul>
+      <p class="agent" id="agent"></p>
+    </div>
+
+    <div class="strip" id="hitsStrip">
+      <h2 id="hitsH">First counterexamples</h2>
+      <p class="sub">Select one to compute its arithmetic.</p>
+      <div class="hits" id="hits"></div>
+    </div>
+
+    <div class="strip note">
+      <h2>What it means</h2>
+      <div id="note"></div>
+    </div>
+
+    <details class="strip code" id="codeBox">
+      <summary>The code</summary>
+      <label for="appliesTa">Hypothesis (optional): return true when these values are covered by the claim</label>
+      <textarea class="code" id="appliesTa" spellcheck="false" style="min-height:52px" placeholder="return true;"></textarea>
+      <label for="holdsTa">Conclusion: return true when the claim is satisfied for these values</label>
+      <textarea class="code" id="holdsTa" spellcheck="false"></textarea>
+      <label for="showTa">Arithmetic shown for a hit</label>
+      <textarea class="code" id="showTa" spellcheck="false" style="min-height:70px"></textarea>
+      <p class="help" id="helpers"></p>
+      <div class="rbtns"><button class="btn" id="runCode">Check and search this code</button></div>
+    </details>
+  </section>
+</main>
+
+<style>
+.foot{border-top:1px solid var(--line);background:var(--steel2)}
+.foot .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding-block:28px;font-size:15px}
+.foot h3{font-size:17px;margin-bottom:6px}
+.foot p{margin:0;color:var(--mute)}
+@media(max-width:760px){.foot .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="foot" id="how"><div class="wrap">
+  <div><h3>Claude proposes</h3><p>Claude rewrites your sentence as a precise statement, a search range and a small JavaScript program, then calls the page's checker on cases it is sure about and fixes its own mistakes before you see anything.</p></div>
+  <div><h3>The browser disposes</h3><p>A background worker visits every case from the smallest up. Counterexamples and their arithmetic are computed, never generated, so a refutation is a proof you can check by hand.</p></div>
+  <div><h3>Evidence is not proof</h3><p>A clean search only says nothing failed in the range. The gallery's n¹⁷ + 9 example survives every case a computer could ever reach and is still false.</p></div>
+</div></footer>
+
+<script src="lib.js"></script>
+<script src="gallery.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const fmtN = (x) => Number(x).toLocaleString('en-US');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HELPERS = RefuteLib({});
+const HELPER_NAMES = Object.keys(HELPERS);
+const RESERVED = new Set('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await static implements package protected interface private public arguments eval undefined NaN Infinity Math BigInt Number'.split(' '));
+const LIMITS = { maxMs: 20000, maxCases: 5e6, maxFound: 24, buckets: 240, grid: 100 };
+const store = { get() { try { return JSON.parse(localStorage.getItem('refute.v1')) || []; } catch (e) { return []; } }, put(v) { try { localStorage.setItem('refute.v1', JSON.stringify(v.slice(0, 8))); } catch (e) {} } };
+
+$('helpers').textContent = 'In scope: ' + HELPER_NAMES.join(', ') + '. Use BigInt (2n ** BigInt(n)) once values pass 2^53.';
+
+// ---------- worker ----------
+let worker = null, seq = 0;
+const pending = new Map();
+let onProgress = null, lastBeat = 0, watchdog = null;
+function makeWorker() {
+  const src = RefuteLib.toString() + '\n' + RefuteWorker.toString() + '\nRefuteLib(self);\nRefuteWorker(self);';
+  worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  worker.onmessage = (ev) => {
+    const m = ev.data; lastBeat = Date.now();
+    if (m.type === 'progress') { if (onProgress && m.id === seq) onProgress(m); return; }
+    const p = pending.get(m.id); if (p) { pending.delete(m.id); p(m); }
+  };
+}
+function call(msg, timeout) {
+  const id = ++seq;
+  return new Promise((resolve) => {
+    pending.set(id, resolve);
+    worker.postMessage(Object.assign({ id: id }, msg));
+    if (timeout) setTimeout(() => { if (pending.has(id)) { pending.delete(id); restart(); resolve({ id: id, timedOut: true }); } }, timeout);
+  });
+}
+function restart() { try { worker.terminate(); } catch (e) {} pending.forEach((p, id) => p({ id: id, killed: true })); pending.clear(); makeWorker(); }
+makeWorker();
+
+// ---------- Claude ----------
+let sample = null, claudeOff = false;
+const claudeOn = () => !!sample && !claudeOff;
+function setStatus(t, warn) { $('status').textContent = t; $('status').classList.toggle('warn', !!warn); }
+let translating = false;
+function claudeStatus() {
+  if (translating) return;
+  setStatus(claudeOn() ? 'Claude is ready to translate your own conjectures. Or pick a famous one below.' : 'The gallery and "Write the code myself" work everywhere. Claude translates your own sentences when this page is open in claude.ai.');
+}
+if (window.claude && window.claude.use) window.claude.use('sample').then((s) => { sample = s; claudeStatus(); }).catch(() => {});
+async function ask(input, opts) {
+  if (!claudeOn()) throw new Error('off');
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), opts.timeout || 90000);
+  try { return await sample(input, Object.assign({ signal: ctl.signal, cache: false }, opts.o || {})); }
+  catch (e) { if (e && e.code === 'not_granted') { claudeOff = true; claudeStatus(); } throw e; }
+  finally { clearTimeout(to); }
+}
+function parseJson(t) { const s = String(t); const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('no JSON in reply'); return JSON.parse(s.slice(a, b + 1)); }
+
+const TRANSLATE = (text) => 'You turn a conjecture about whole numbers into a program that a browser runs over a range, looking for the smallest counterexample (for "for all" claims) or the smallest witness (for "there exists" claims).\n\n' +
+  'Conjecture from the user:\n"""' + text + '"""\n\n' +
+  'Write JavaScript function BODIES. Their parameters are your variables, in order, passed as ordinary JS numbers (safe integers). Switch to BigInt (2n ** BigInt(n)) whenever a value can exceed 2^53. These helpers are in scope: isPrime(x) for Number or BigInt, nextPrime, prevPrime, primesUpTo(n), primePi(n), nthPrime(k), primorial(k) BigInt, gcd(a,b), lcm, powmod(b,e,m) BigInt, isqrt(x), isSquare(x), icbrt, isCube, isPower, factorial(n) BigInt, binom(n,k) BigInt, fib(n) BigInt, triangular(n), isTriangular(x), popcount, digits(n, base), digitSum(n, base), reverseNum, isPalindrome(n, base), collatzSteps(n, limit), factor(n) giving [[p,e],...], factorStr(n), divisors(n), tau, sigma(n,k), phi, mobius, omega, bigOmega, isPerfect.\n\n' +
+  'Reply with JSON only, no prose:\n{"supported": true, "quantifier": "forall" or "exists", "formal": "the claim in precise mathematical English with every variable and its range", "vars": [{"name":"n","min":0,"max":100000}], "applies": "body returning true when these values satisfy the claim\'s hypothesis (for example: n is an odd composite), or return true; when every value is covered", "holds": "body returning true exactly when the claim\'s conclusion is satisfied for these values; it only runs when applies returned true", "show": "body returning a short string with the exact arithmetic for these values, so a reader can verify a hit by hand, e.g. 40² + 40 + 41 = 1681 = 41^2", "tests": [{"args":[0],"expect":true,"why":"41 is prime"}], "known": "one or two sentences on what is known: proved (by whom), open, or false (and where it first fails); empty if you are not sure"}\n\n' +
+  'Tests describe the whole claim: expect true when the hypothesis fails or the conclusion holds. Rules: 1 to 3 integer variables. Give 4 to 6 tests you are certain of, including a case where the condition is false if you know one. Every case must run in well under a millisecond on average, and every loop must be bounded. Size the range so the whole search takes about 10 seconds: about 10^6 cases for cheap checks, fewer for BigInt or inner loops; two variables up to about 1000 each; three up to about 150 each. Start each variable at the smallest value the claim allows. ' +
+  'If the claim cannot be tested on whole numbers (real numbers, opinions, unbounded objects), reply {"supported": false, "reason": "one sentence"}.\n' +
+  'Before you answer, call the check_translation tool with your vars, holds and tests, and fix whatever it reports: a failed test means either your code or your expectation is wrong, so decide which. Its msPerCase tells you how big a range is affordable.';
+
+const checkTool = {
+  name: 'check_translation',
+  description: 'Compiles the condition in the page and runs it on your test cases; also times a spread of cases from the range. Returns each test result and the milliseconds per case.',
+  inputSchema: { type: 'object', properties: { vars: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, min: { type: 'integer' }, max: { type: 'integer' } }, required: ['name', 'min', 'max'] } }, applies: { type: 'string' }, holds: { type: 'string' }, tests: { type: 'array', items: { type: 'object', properties: { args: { type: 'array', items: { type: 'integer' } }, expect: { type: 'boolean' } }, required: ['args', 'expect'] } } }, required: ['vars', 'holds', 'tests'] },
+  execute: async (input) => {
+    agentCalls++;
+    $('agent').textContent = 'Claude has called the checker ' + agentCalls + (agentCalls === 1 ? ' time' : ' times') + ' so far.';
+    const v = validVars(input && input.vars);
+    if (typeof v === 'string') return { error: v };
+    const r = await call({ type: 'test', vars: v, holds: String(input.holds || ''), applies: String(input.applies || ''), tests: (input.tests || []).slice(0, 12) }, 8000);
+    if (r.timedOut || r.killed) return { error: 'A test case did not finish within 8 seconds: bound your loops.' };
+    if (r.error) return { error: r.error };
+    return { results: r.results.map((x) => ({ args: x.args, expect: x.expect, got: x.got, ok: x.ok, note: x.note })), msPerCase: r.msPerCase, sampleError: r.sampleError };
+  }
+};
+let agentCalls = 0;
+
+function validVars(vars) {
+  if (!Array.isArray(vars) || !vars.length || vars.length > 3) return 'Use 1 to 3 variables.';
+  const out = [];
+  for (const v of vars) {
+    const name = String(v && v.name || '');
+    if (!/^[A-Za-z_][A-Za-z0-9_]{0,11}$/.test(name) || RESERVED.has(name) || HELPER_NAMES.includes(name)) return 'Variable name "' + name + '" is not allowed.';
+    const min = Number(v.min), max = Number(v.max);
+    if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || max < min) return 'Variable ' + name + ' needs whole-number bounds with min ≤ max.';
+    out.push({ name: name, min: min, max: max });
+  }
+  if (new Set(out.map((v) => v.name)).size !== out.length) return 'Variable names must differ.';
+  return out;
+}
+
+async function translate(text) {
+  agentCalls = 0; $('agent').textContent = '';
+  let spec = null, viaTools = true;
+  try {
+    const r = await ask(TRANSLATE(text), { o: { tools: [checkTool], modelTier: 'default' }, timeout: 150000 });
+    spec = parseJson(r.text);
+  } catch (e) {
+    if (!claudeOn() || (e && e.code === 'rate_limited')) throw e;
+    viaTools = false;
+    const r = await ask(TRANSLATE(text).replace(/\nBefore you answer, call[\s\S]*$/, ''), { o: { modelTier: 'default' }, timeout: 90000 });
+    spec = parseJson(r.text);
+  }
+  if (spec && spec.supported === false) return { unsupported: String(spec.reason || 'Claude could not turn this into a search over whole numbers.') };
+  const v = validVars(spec && spec.vars);
+  if (typeof v === 'string') throw new Error(v);
+  spec = { source: 'claude', english: text, quantifier: spec.quantifier === 'exists' ? 'exists' : 'forall', formal: String(spec.formal || text), vars: v, applies: String(spec.applies || ''), holds: String(spec.holds || ''), show: String(spec.show || ''),
+    tests: (Array.isArray(spec.tests) ? spec.tests : []).filter((t) => Array.isArray(t.args) && typeof t.expect === 'boolean').slice(0, 8).map((t) => ({ args: t.args.map(Number), expect: t.expect, why: String(t.why || '') })), known: String(spec.known || '') };
+  if (!viaTools) {
+    // No tool loop available: check here, and give Claude one chance to repair.
+    const r = await call({ type: 'test', vars: spec.vars, holds: spec.holds, applies: spec.applies, tests: spec.tests }, 8000);
+    const bad = r.error ? [{ error: r.error }] : (r.results || []).filter((x) => !x.ok);
+    if (bad.length) {
+      $('agent').textContent = 'Claude\'s first translation failed ' + bad.length + ' self-check' + (bad.length === 1 ? '' : 's') + '; asking it to repair.';
+      try {
+        const rr = await ask('Your translation below failed its own checks. Fix the code or the wrong expectations and reply with the full corrected JSON only.\n\nTranslation:\n' + JSON.stringify(spec) + '\n\nCheck results:\n' + JSON.stringify(r.error ? r.error : r.results), { o: { modelTier: 'default' }, timeout: 90000 });
+        const fixed = parseJson(rr.text), vv = validVars(fixed.vars);
+        if (typeof vv !== 'string') Object.assign(spec, { vars: vv, applies: String(fixed.applies != null ? fixed.applies : spec.applies), holds: String(fixed.holds || spec.holds), show: String(fixed.show || spec.show), tests: Array.isArray(fixed.tests) ? fixed.tests.filter((t) => Array.isArray(t.args) && typeof t.expect === 'boolean').slice(0, 8).map((t) => ({ args: t.args.map(Number), expect: t.expect, why: String(t.why || '') })) : spec.tests, formal: String(fixed.formal || spec.formal), quantifier: fixed.quantifier === 'exists' ? 'exists' : spec.quantifier });
+      } catch (e) {}
+    }
+  }
+  spec.agentCalls = agentCalls;
+  return spec;
+}
+
+// ---------- gallery and history ----------
+const G = RefuteGallery.map((g) => Object.assign({ quantifier: 'forall', source: 'gallery' }, g));
+const OUTCOME = { taxicab: 'h', euler41: 'r', fermat: 'r', euclid: 'r', goldbach2: 'r', mersenne: 'r', threes: 'r', moser: 'r', coprime17: 'h', goldbach: 'h', collatz: 'h', imo88: 'h', abba: 'r', flt3: 'h' };
+function renderGallery() {
+  const recent = store.get();
+  $('gal').innerHTML = '<span class="lab">Gallery</span>' + G.map((g) => '<button data-g="' + g.id + '" aria-pressed="false" title="' + esc(g.english) + '"><b class="' + (OUTCOME[g.id] || '') + '"></b>' + esc(g.title) + '</button>').join('') +
+    (recent.length ? '<span class="lab" style="padding-left:12px">Yours</span>' + recent.map((r, i) => '<button data-r="' + i + '" aria-pressed="false" title="' + esc(r.spec.english) + '"><b class="' + (r.v === 'r' ? 'r' : 'h') + '"></b>' + esc(r.spec.english.length > 34 ? r.spec.english.slice(0, 32) + '…' : r.spec.english) + '</button>').join('') : '');
+}
+$('gal').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || busy) return;
+  if (b.dataset.g) { const g = G.find((x) => x.id === b.dataset.g); $('conj').value = g.english; run(Object.assign({}, g)); try { history.replaceState(null, '', '#g-' + g.id); } catch (err) {} }
+  else if (b.dataset.r) { const r = store.get()[+b.dataset.r]; if (r) { $('conj').value = r.spec.english; run(Object.assign({}, r.spec)); } }
+});
+function markPressed(spec) { for (const b of $('gal').querySelectorAll('button')) b.setAttribute('aria-pressed', String(spec.source === 'gallery' && b.dataset.g === spec.id)); }
+
+// ---------- the run ----------
+let busy = false, cur = null, result = null, selected = 0, lastProgress = null, userStopped = false;
+function setBusy(b) { busy = b; $('huntBtn').disabled = b; $('selfBtn').disabled = b; $('runCode').disabled = b; $('stopBtn').disabled = !b; $('againBtn').disabled = b || !cur; $('widerBtn').disabled = b || !cur; }
+function setTag(kind, text) { $('tag').className = 'tag ' + kind; $('tagT').textContent = text; }
+
+function renderSpec(spec) {
+  $('formal').innerHTML = '<span class="qchip">' + (spec.quantifier === 'exists' ? 'There exists' : 'For all') + '</span>';
+  $('formal').append(document.createTextNode(spec.formal));
+  $('vars').innerHTML = spec.vars.map((v, i) => '<label class="var"><b>' + esc(v.name) + '</b> from <input id="vmin' + i + '" inputmode="numeric" value="' + v.min + '" aria-label="' + esc(v.name) + ' from"> to <input id="vmax' + i + '" inputmode="numeric" value="' + v.max + '" aria-label="' + esc(v.name) + ' to"></label>').join('');
+  $('order').textContent = spec.vars.length === 1 ? 'Search order: ' + spec.vars[0].name + ' upward from ' + fmtN(spec.vars[0].min) + ', so the first hit is the smallest.' : 'Search order: by the largest variable, then lexicographically, so the first hit is the smallest by its largest value.';
+  $('holdsTa').value = spec.holds; $('showTa').value = spec.show || ''; $('appliesTa').value = spec.applies || '';
+  $('hitsH').textContent = spec.quantifier === 'exists' ? 'First witnesses' : 'First counterexamples';
+  $('mapH').textContent = spec.quantifier === 'exists' ? 'Where the witnesses are' : 'Where the counterexamples are';
+  $('sHitsL').textContent = spec.quantifier === 'exists' ? 'Witnesses' : 'Counterexamples';
+  markPressed(spec);
+}
+function readEdits() {
+  const vars = cur.vars.map((v, i) => ({ name: v.name, min: Number(String($('vmin' + i).value).replace(/[,\s]/g, '')), max: Number(String($('vmax' + i).value).replace(/[,\s]/g, '')) }));
+  const v = validVars(vars); if (typeof v === 'string') { setStatus(v, true); return false; }
+  cur.vars = v; cur.holds = $('holdsTa').value; cur.show = $('showTa').value; cur.applies = $('appliesTa').value;
+  return true;
+}
+
+function renderChecks(r, spec) {
+  if (r.error) { $('checks').innerHTML = ''; const li = document.createElement('li'); li.className = 'bad'; li.innerHTML = '<i>!</i><span></span>'; li.lastChild.textContent = r.error; $('checks').append(li); return 1; }
+  $('checks').replaceChildren(...r.results.map((x, i) => {
+    const li = document.createElement('li'); li.className = x.ok ? 'ok' : 'bad';
+    const t = spec.tests[i] || {};
+    li.innerHTML = '<i>' + (x.ok ? '✓' : '✗') + '</i><span></span>';
+    const s = li.lastChild;
+    s.append(document.createTextNode('(' + x.args.join(', ') + ') should be ' + x.expect + (x.ok ? '' : ', got ' + x.got + (x.note ? ' (' + x.note + ')' : ''))));
+    if (t.why) { const w = document.createElement('span'); w.className = 'why'; w.textContent = ' · ' + t.why; s.append(w); }
+    return li;
+  }));
+  if (!r.results.length) $('checks').innerHTML = '<li class="bad"><i>!</i><span>No self-checks were given, so nothing confirms the code matches the statement.</span></li>';
+  return r.results.filter((x) => !x.ok).length;
+}
+
+function renderNote(spec, res, claudeText) {
+  const box = $('note'); box.replaceChildren();
+  const add = (who, text) => { const w = document.createElement('div'); w.className = 'who'; w.textContent = who; const p = document.createElement('p'); p.textContent = text; box.append(w, p); };
+  const q = spec.quantifier, n = res ? res.hitCount : 0;
+  if (res) {
+    let t;
+    if (q === 'forall' && n) t = 'The statement is false: the case shown fails, and its arithmetic above is computed exactly, so anyone can check it by hand. ' + fmtN(n) + ' of the ' + fmtN(res.checked) + ' cases checked fail.';
+    else if (q === 'forall' && res.hasScope && !res.inScope) t = 'No value in the range met the hypothesis, so the claim was never actually tested. Widen the range.';
+    else if (q === 'forall') t = res.complete ? 'Every one of the ' + fmtN(res.hasScope ? res.inScope : res.checked) + ' cases ' + (res.hasScope ? 'that meet the hypothesis ' : '') + 'passed. That is evidence, not a proof: the statement could still fail beyond ' + spec.vars.map((v) => v.name + ' = ' + fmtN(v.max)).join(', ') + '.' : 'No counterexample in the ' + fmtN(res.checked) + ' cases searched before the ' + (res.stopped === 'time' ? 'time limit' : 'case limit') + '.';
+    else if (n) t = 'The statement is true: the witness shown satisfies it, and its arithmetic is computed exactly. A single example is a complete proof of a "there exists" claim.';
+    else t = 'No witness in the range. That does not show none exists further out.';
+    if (res.hasScope && res.inScope && res.inScope < res.checked / 20 && q === 'forall') t += ' Only ' + fmtN(res.inScope) + ' of the ' + fmtN(res.checked) + ' values checked meet the hypothesis, so the claim was tested far less often than the case count suggests.';
+    add('From the search', t);
+  }
+  if (spec.known) add(spec.source === 'gallery' ? 'Background' : 'Background, from Claude', spec.known);
+  if (claudeText) add("Claude's reading of this result", claudeText);
+  if (res && claudeOn() && !claudeText) {
+    const v = document.createElement('div'); v.className = 'variant';
+    const s = document.createElement('span'); s.textContent = q === 'forall' && n ? 'Ask Claude why it fails and for a repaired conjecture to test next.' : 'Ask Claude what this result means and what to test next.';
+    const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = 'Ask Claude'; b.onclick = () => explain(spec, res);
+    v.append(s, b); box.append(v);
+  }
+}
+
+async function explain(spec, res) {
+  const box = $('note'); const w = document.createElement('p'); w.className = 'who'; w.textContent = 'Claude is reading the result…'; box.append(w);
+  try {
+    const hit = res.found[0];
+    const r = await ask('A browser searched a conjecture about whole numbers.\nUser\'s wording: ' + spec.english + '\nFormal statement (' + spec.quantifier + '): ' + spec.formal + '\nRange: ' + spec.vars.map((v) => v.name + ' from ' + v.min + ' to ' + v.max).join(', ') + '\nChecked ' + res.checked + ' of ' + res.total + ' cases' + (res.complete ? ' (all of them)' : ' (stopped by ' + res.stopped + ')') + '.\n' +
+      (hit ? 'First ' + (spec.quantifier === 'exists' ? 'witness' : 'counterexample') + ': (' + hit.args.join(', ') + '). Exact arithmetic computed by the browser: ' + (hit.cert || 'none') + '\nTotal hits: ' + res.hitCount + '. Next hits: ' + res.found.slice(1, 8).map((f) => '(' + f.args.join(', ') + ')').join(' ') : 'No hits.') +
+      '\n\nReply with JSON only: {"note": "2 or 3 sentences for a curious student: why this counterexample or witness works, or why a clean search is not a proof here, plus one striking related fact. Use only arithmetic stated above or that you are certain of.", "variant": "one plain-English conjecture worth testing next, such as a repaired version that survives this counterexample or a sharper version, or an empty string"}',
+      { o: { modelTier: 'default' }, timeout: 90000 });
+    const j = parseJson(r.text);
+    renderNote(spec, res, String(j.note || ''));
+    if (j.variant) {
+      const v = document.createElement('div'); v.className = 'variant';
+      const s = document.createElement('span'); s.textContent = String(j.variant).slice(0, 300);
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Test this next';
+      b.onclick = () => { $('conj').value = String(j.variant); hunt(); };
+      v.append(s, b); $('note').append(v);
+    }
+  } catch (e) { w.textContent = 'Claude could not read the result just now.'; }
+}
+
+async function run(spec, opts) {
+  opts = opts || {};
+  cur = spec; result = null; selected = 0; lastProgress = null; userStopped = false;
+  renderSpec(spec);
+  setBusy(true); setTag('run', 'Checking the code'); $('warn').classList.remove('on');
+  $('bigV').textContent = '–'; $('cert').textContent = ' '; $('hits').innerHTML = ''; $('meter').style.width = '0';
+  $('sChecked').textContent = '0'; $('sHits').textContent = '0'; $('sTime').textContent = '0.00 s'; $('sRate').textContent = '–';
+  $('bigCap').textContent = spec.quantifier === 'exists' ? 'Smallest witness' : 'Smallest counterexample';
+  renderNote(spec, null); drawMap(null);
+  if (spec.source === 'claude') $('agent').textContent = spec.agentCalls ? 'Claude called the checker ' + spec.agentCalls + (spec.agentCalls === 1 ? ' time' : ' times') + ' while translating, and fixed what it reported.' : $('agent').textContent;
+  else $('agent').textContent = spec.source === 'gallery' ? 'Translated by hand for the gallery.' : 'Written by you.';
+  const t = await call({ type: 'test', vars: spec.vars, holds: spec.holds, applies: spec.applies, tests: spec.tests || [] }, 10000);
+  if (t.timedOut || t.killed) { setTag('red', 'A self-check never finished'); setBusy(false); return; }
+  const bad = renderChecks(t, spec);
+  if (t.error) { setTag('red', 'The code does not compile'); $('cert').textContent = t.error; setBusy(false); $('codeBox').open = true; return; }
+  if (bad && !opts.force) {
+    setTag('red', bad + ' self-check' + (bad === 1 ? '' : 's') + ' failed');
+    $('cert').textContent = 'The code disagrees with what the statement says about some known cases, so its search would not mean much. Fix the code below, or search anyway.';
+    const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = 'Search anyway'; b.style.marginTop = '10px'; b.onclick = () => run(spec, { force: true });
+    $('cert').append(document.createElement('br'), b);
+    $('codeBox').open = true; setBusy(false); return;
+  }
+  setTag('run', 'Searching');
+  const total = spec.vars.reduce((a, v) => a * (v.max - v.min + 1), 1);
+  onProgress = (m) => { showProgress(m, total); drawMap(m); };
+  lastBeat = Date.now();
+  clearInterval(watchdog);
+  watchdog = setInterval(() => { if (Date.now() - lastBeat > 12000) { clearInterval(watchdog); restart(); } }, 1000);
+  const res = await call(Object.assign({ type: 'search', quantifier: spec.quantifier, vars: spec.vars, holds: spec.holds, applies: spec.applies, show: spec.show, stopAtFirst: false }, LIMITS));
+  clearInterval(watchdog); onProgress = null;
+  if (res.killed) { finish(spec, lastProgress ? Object.assign({}, lastProgress, { found: lastProgress.firstHit ? [lastProgress.firstHit] : [], stopped: userStopped ? 'stop' : 'stall', complete: false }) : null); return; }
+  if (res.error) { setTag('red', 'The code does not compile'); $('cert').textContent = res.error; setBusy(false); return; }
+  finish(spec, res);
+}
+function showProgress(m, total) {
+  lastProgress = m;
+  $('sChecked').textContent = fmtN(m.checked); $('sHits').textContent = fmtN(m.hitCount);
+  $('sTime').textContent = (m.ms / 1000).toFixed(2) + ' s';
+  $('sRateL').textContent = m.hasScope ? 'Meet the hypothesis' : 'Speed';
+  $('sRate').textContent = m.hasScope ? fmtN(m.inScope) : m.ms > 30 ? fmtN(Math.round(m.checked / (m.ms / 1000))) + '/s' : '–';
+  $('meter').style.width = (100 * m.checked / Math.max(1, m.total || total)) + '%';
+  if (m.firstHit && $('bigV').textContent === '–') showHit(cur, m.firstHit);
+}
+function argStr(spec, args) { return spec.vars.length === 1 ? spec.vars[0].name + ' = ' + fmtN(args[0]) : '(' + spec.vars.map((v, i) => v.name + ' = ' + fmtN(args[i])).join(', ') + ')'; }
+function showHit(spec, hit) { $('bigV').textContent = argStr(spec, hit.args); $('cert').textContent = hit.cert || 'Computing…'; }
+
+function finish(spec, res) {
+  setBusy(false);
+  if (!res) { setTag('', 'Stopped'); $('cert').textContent = userStopped ? 'Stopped before the first progress report.' : 'The worker stopped answering before its first report: a case near the start probably loops forever. Bound the loops in the code.'; userStopped = false; return; }
+  result = res; showProgress(res, res.total); drawMap(res);
+  const q = spec.quantifier, n = res.hitCount;
+  if (res.stopped === 'stall') { setTag('red', 'One case took too long'); $('cert').textContent = 'The worker stopped answering, so a single case probably ran away. Narrow the range or bound the loops in the code.'; }
+  else if (res.errCount && res.errCount === res.checked) { setTag('red', 'The code failed on every case'); }
+  else if (res.hasScope && !res.inScope) { setTag('red', 'Never tested'); }
+  else if (q === 'forall' && n) setTag('red', 'Refuted');
+  else if (q === 'exists' && n) setTag('ink', 'Proved by example');
+  else if (res.stopped === 'stop') setTag('', 'Stopped');
+  else if (q === 'forall') setTag('', res.complete ? 'Holds on every case checked' : 'No counterexample yet');
+  else setTag('', 'No example in range');
+  if (res.found && res.found.length) { showHit(spec, res.found[0]); }
+  else if (res.stopped !== 'stall') { $('bigV').textContent = '0'; $('bigCap').textContent = q === 'exists' ? 'Witnesses found' : 'Counterexamples found'; $('cert').textContent = res.complete ? 'All ' + fmtN(res.checked) + ' cases in the range were checked' + (res.hasScope ? ', and ' + fmtN(res.inScope) + ' of them meet the hypothesis.' : '.') : 'Stopped after ' + fmtN(res.checked) + ' of ' + fmtN(res.total) + ' cases (' + (res.stopped === 'time' ? 'time limit' : res.stopped === 'stop' ? 'you stopped it' : 'case limit') + ').'; }
+  userStopped = false;
+  if (res.errCount) { $('warn').textContent = 'The code threw an error or returned something other than true or false on ' + fmtN(res.errCount) + ' case' + (res.errCount === 1 ? '' : 's') + (res.firstError ? ', first at (' + res.firstError.args.join(', ') + '): ' + res.firstError.msg : '') + '. Those cases were skipped.'; $('warn').classList.add('on'); }
+  $('hitsStrip').style.display = res.found && res.found.length ? '' : 'none';
+  $('hits').replaceChildren(...(res.found || []).map((f, i) => { const b = document.createElement('button'); b.textContent = f.args.join(', '); b.setAttribute('aria-pressed', String(i === 0)); b.onclick = () => pickHit(i); return b; }));
+  if (res.hitCount > (res.found || []).length) { const s = document.createElement('span'); s.className = 'sub'; s.style.alignSelf = 'center'; s.textContent = 'and ' + fmtN(res.hitCount - res.found.length) + ' more'; $('hits').append(s); }
+  renderNote(spec, res);
+  if (spec.source === 'claude' && claudeOn()) explain(spec, res);
+  if (spec.source !== 'gallery') { const h = store.get().filter((r) => r.spec.english !== spec.english); h.unshift({ spec: spec, v: q === 'forall' && n ? 'r' : 'h' }); store.put(h); renderGallery(); markPressed(spec); }
+}
+async function pickHit(i) {
+  selected = i;
+  for (const [j, b] of [...$('hits').querySelectorAll('button')].entries()) b.setAttribute('aria-pressed', String(j === i));
+  const f = result.found[i]; showHit(cur, f);
+  if (!f.cert && cur.show) { const r = await call({ type: 'cert', vars: cur.vars, show: cur.show, args: f.args }, 8000); f.cert = r.cert || '(could not compute)'; if (selected === i) $('cert').textContent = f.cert; }
+  drawMap(result);
+}
+
+// ---------- map ----------
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.append(probe);
+function cssVar(n) { probe.style.backgroundColor = 'var(' + n + ')'; return getComputedStyle(probe).backgroundColor; }
+let mapData = null;
+function drawMap(m) {
+  if (m !== undefined) mapData = m;
+  const cv = $('map'), box = $('mapBox'), spec = cur;
+  const d = spec ? spec.vars.length : 1;
+  box.classList.toggle('g2', d > 1);
+  const W = box.clientWidth, H = box.clientHeight; if (!W) return;
+  const dpr = window.devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const red = '#e8251a', ink = getComputedStyle(document.body).color, steel = cssVar('--steel') || '#d5dbe0', dim = cssVar('--dim') || '#8a949c', mute = cssVar('--mute') || '#4f5860';
+  const exists = spec && spec.quantifier === 'exists', hitCol = exists ? ink : red;
+  c.font = '13px Inter, sans-serif'; c.textBaseline = 'middle';
+  const sc0 = !!(mapData && mapData.hasScope);
+  $('legend').innerHTML = !spec ? '' : d === 1 ? '<span style="--c:' + steel + '">Not searched yet</span><span style="--c:' + dim + '">' + (sc0 ? 'Values the claim covers' : 'Values tested') + '</span><span style="--c:' + hitCol + '">' + (exists ? 'Witnesses' : 'Counterexamples') + '</span>'
+    : '<span style="--c:' + steel + '">Not searched yet</span>' + (sc0 ? '<span style="--c:' + cssVar('--steel2') + '">Outside the hypothesis</span>' : '') + '<span style="--c:' + (sc0 ? ink : dim) + '">' + (sc0 ? 'Tested, passes' : 'All pass') + '</span><span style="--c:' + hitCol + '">Contains ' + (exists ? 'witnesses' : 'counterexamples') + '</span>' + (d === 3 ? '<span style="--c:transparent">The third variable is folded in</span>' : '');
+  $('mapSub').textContent = d === 1 ? 'Each column is a slice of the range. Heights are shares of the values in that slice' + (sc0 ? ': grey, the ones that meet the hypothesis; ' : ': grey, all tested; ') + (exists ? 'dark, the witnesses.' : 'red, the counterexamples.') : 'Each cell is a block of (' + spec.vars[0].name + ', ' + spec.vars[1].name + ') values' + (d === 3 ? ' with every ' + spec.vars[2].name : '') + '; red cells hold at least one hit.';
+  if (!spec) return;
+  const M = mapData, hits = M ? M.hits : null, seen = M ? M.seen : null, scope = M ? M.scope : null;
+  const pale = cssVar('--steel2');
+  const hit0 = M && (M.found && M.found[selected] ? M.found[selected] : M.firstHit);
+  if (d === 1) {
+    const v = spec.vars[0], nb = M ? M.nb[0] : Math.min(240, v.max - v.min + 1);
+    const L = 8, R = 8, T = 30, B = 28, pw = W - L - R, ph = H - T - B, bw = pw / nb;
+    for (let i = 0; i < nb; i++) {
+      const x = L + i * bw, s = seen ? seen[i] : 0;
+      if (!s) { c.fillStyle = steel; c.fillRect(x, T, Math.max(1, bw - 0.6), ph); continue; }
+      // Grey height: share of values in this slice that the claim covers. Red height: share that are hits.
+      const sc = scope ? scope[i] : s;
+      c.fillStyle = pale; c.fillRect(x, T, Math.max(1, bw - 0.6), ph);
+      if (sc) { c.fillStyle = dim; const g = Math.max(2, sc / s * ph); c.fillRect(x, T + ph - g, Math.max(1, bw - 0.6), g); }
+      if (hits[i]) { c.fillStyle = hitCol; const h = Math.max(12, hits[i] / s * ph); c.fillRect(x, T + ph - h, Math.max(2, bw - 0.6), h); }
+    }
+    c.fillStyle = mute; c.textAlign = 'left';
+    const ticks = W < 520 ? [0, 1] : [0, 0.25, 0.5, 0.75, 1];
+    ticks.forEach((p) => { const val = Math.round(v.min + p * (v.max - v.min)); c.textAlign = p === 0 ? 'left' : p === 1 ? 'right' : 'center'; c.fillText(fmtN(val), L + p * pw, H - 12); });
+    if (hit0) {
+      const a = Number(hit0.args[0]), x = L + Math.min(pw - 1, (a - v.min) / (v.max - v.min + 1) * pw + bw / 2);
+      c.strokeStyle = hitCol; c.lineWidth = 2; c.beginPath(); c.moveTo(x, T - 6); c.lineTo(x, T + ph); c.stroke();
+      c.fillStyle = ink; c.font = '600 13px Inter, sans-serif'; c.textAlign = x > W - 90 ? 'right' : x < 90 ? 'left' : 'center';
+      c.fillText(v.name + ' = ' + fmtN(a), Math.min(W - 4, Math.max(4, x)), 12);
+    }
+  } else {
+    const vx = spec.vars[0], vy = spec.vars[1], nx = M ? M.nb[0] : Math.min(100, vx.max - vx.min + 1), ny = M ? M.nb[1] : Math.min(100, vy.max - vy.min + 1);
+    const L = 44, B = 30, T = 10, R = 10;
+    const cs = Math.max(1, Math.min((W - L - R) / nx, (H - T - B) / ny)), gw = cs * nx, gh = cs * ny, ox = L + Math.max(0, (W - L - R - gw) / 2);
+    const sparse = !!(M && M.hasScope);
+    const dots = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i, s = seen ? seen[k] : 0;
+      const sc = scope ? scope[k] : s;
+      if (sparse) {
+        // Hypothesis-limited claims are often tested on few cases: draw those as dots so they stay visible.
+        c.fillStyle = !s ? steel : pale;
+        if (s && sc) dots.push([i, j, hits[k] > 0]);
+      } else {
+        c.fillStyle = !s ? steel : hits[k] ? hitCol : dim;
+        if (s && hits[k]) c.globalAlpha = 0.45 + 0.55 * Math.min(1, hits[k] / Math.max(1, sc) * 4);
+      }
+      c.fillRect(ox + i * cs, T + gh - (j + 1) * cs, Math.max(1, cs - (cs > 4 ? 0.8 : 0)), Math.max(1, cs - (cs > 4 ? 0.8 : 0)));
+      c.globalAlpha = 1;
+    }
+    for (const [i, j, h] of dots) { c.fillStyle = h ? hitCol : ink; c.beginPath(); c.arc(ox + (i + 0.5) * cs, T + gh - (j + 0.5) * cs, Math.max(h ? 4 : 2.6, cs * 0.45), 0, 7); c.fill(); }
+    c.fillStyle = mute; c.textAlign = 'left'; c.fillText(vx.name + ' = ' + fmtN(vx.min), ox, T + gh + 16); c.textAlign = 'right'; c.fillText(fmtN(vx.max), ox + gw, T + gh + 16);
+    c.save(); c.translate(ox - 12, T + gh); c.rotate(-Math.PI / 2); c.textAlign = 'left'; c.fillText(vy.name + ' = ' + fmtN(vy.min), 0, 0); c.textAlign = 'right'; c.fillText(fmtN(vy.max), gh, 0); c.restore();
+    if (hit0) {
+      const a = Number(hit0.args[0]) - vx.min, b = Number(hit0.args[1]) - vy.min;
+      const cx = ox + (Math.floor(a / (vx.max - vx.min + 1) * nx) + 0.5) * cs, cy = T + gh - (Math.floor(b / (vy.max - vy.min + 1) * ny) + 0.5) * cs;
+      c.strokeStyle = ink; c.lineWidth = 2.5; c.beginPath(); c.arc(cx, cy, Math.max(7, cs), 0, 7); c.stroke();
+    }
+  }
+}
+const ro = new ResizeObserver(() => drawMap()); ro.observe($('mapBox'));
+
+// ---------- actions ----------
+async function hunt() {
+  const text = $('conj').value.trim();
+  if (!text || busy) return;
+  if (!claudeOn()) { setStatus('Translating your own sentence needs Claude, which runs when this page is open in claude.ai. Pick from the gallery, or use "Write the code myself".', true); return; }
+  setBusy(true); translating = true; $('stopBtn').disabled = true; setTag('run', 'Claude is translating'); setStatus('Claude is writing the code and checking it against cases it is sure about…');
+  $('checks').innerHTML = ''; $('agent').textContent = '';
+  try {
+    const spec = await translate(text);
+    setBusy(false); translating = false;
+    if (spec.unsupported) { setTag('', 'Not testable here'); setStatus(spec.unsupported, true); return; }
+    claudeStatus();
+    run(spec);
+  } catch (e) {
+    setBusy(false); translating = false; setTag('', 'Ready');
+    setStatus(e && e.code === 'rate_limited' ? 'Claude is busy right now. Try again in a minute.' : 'Claude could not translate that one' + (e && e.message && e.message !== 'off' ? ': ' + e.message : '') + '. Try rephrasing, or write the code yourself.', true);
+  }
+}
+$('huntBtn').onclick = hunt;
+$('conj').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) hunt(); });
+$('selfBtn').onclick = () => {
+  if (busy) return;
+  const text = $('conj').value.trim() || 'My conjecture';
+  cur = { source: 'manual', english: text, quantifier: 'forall', formal: text, vars: [{ name: 'n', min: 1, max: 100000 }], applies: 'return isPrime(n);', holds: '// runs only when the hypothesis is true\nreturn n % 2 === 1 || n === 2;', show: 'return n + " = " + factorStr(n);', tests: [], known: '' };
+  renderSpec(cur); $('codeBox').open = true; $('holdsTa').focus();
+  setTag('', 'Edit the code, then run it'); $('checks').innerHTML = ''; $('agent').textContent = 'Written by you. Self-checks are optional here.';
+  setStatus('Edit the condition and the range, then press "Check and search this code".');
+};
+$('runCode').onclick = () => { if (!cur || busy) return; if (!readEdits()) return; if (cur.source === 'gallery') cur = Object.assign({}, cur, { source: 'edited' }); run(cur); };
+$('againBtn').onclick = () => { if (!cur || busy) return; if (!readEdits()) return; run(cur); };
+$('widerBtn').onclick = () => { if (!cur || busy) return; if (!readEdits()) return; cur.vars = cur.vars.map((v) => ({ name: v.name, min: v.min, max: v.min + Math.min(Number.MAX_SAFE_INTEGER - v.min, (v.max - v.min + 1) * (cur.vars.length === 1 ? 10 : 3) - 1) })); run(cur); };
+$('stopBtn').onclick = () => { if (!busy) return; userStopped = true; restart(); };
+
+renderGallery(); claudeStatus();
+const start = (location.hash.match(/^#g-([a-z0-9]+)$/) || [])[1];
+const first = G.find((g) => g.id === start) || G.find((g) => g.id === 'euler41');
+$('conj').value = first.english;
+run(Object.assign({}, first));
+}
+</script>
+</body>
+</html>
